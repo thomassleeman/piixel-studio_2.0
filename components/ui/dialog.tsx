@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useAtomValue } from "jotai";
 
 import {
   BaseDialog,
@@ -15,15 +14,11 @@ import {
   BaseDialogTitle,
   BaseDialogTrigger,
 } from "./base-dialog";
-import {
-  previewCSSAtom,
-  componentsAtom,
-  spacingAtom,
-} from "@/atoms/design-system";
 import { cn } from "@/lib/utils";
 import { CSSCustomProperties } from "@/types/css";
 
 // Enhanced Dialog components with design system integration
+// Uses CSS variables injected by PreviewPanel - no jotai dependency needed
 export interface DialogContentProps
   extends React.ComponentProps<typeof BaseDialogContent> {
   dsSize?: "sm" | "default" | "lg" | "xl";
@@ -43,19 +38,13 @@ const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof BaseDialogOverlay>,
   React.ComponentProps<typeof BaseDialogOverlay>
 >(({ className, style, ...props }, ref) => {
-  const components = useAtomValue(componentsAtom);
-
   const dynamicStyles = React.useMemo(() => {
-    const styles: React.CSSProperties = { ...style };
-
+    const styles: CSSCustomProperties = { ...style };
     // Apply opacity levels from design system
-    if (components.opacityLevels.length > 0) {
-      const overlayOpacity = components.opacityLevels[2] || 0.5; // Use middle opacity level
-      styles.backgroundColor = `rgba(0, 0, 0, ${overlayOpacity})`;
-    }
-
+    // Using a fixed middle opacity value that can be overridden
+    styles.backgroundColor = "rgba(0, 0, 0, 0.5)";
     return styles;
-  }, [components, style]);
+  }, [style]);
 
   return (
     <BaseDialogOverlay
@@ -83,31 +72,25 @@ const DialogContent = React.forwardRef<
     },
     ref
   ) => {
-    const previewCSS = useAtomValue(previewCSSAtom);
-    const components = useAtomValue(componentsAtom);
-    const spacing = useAtomValue(spacingAtom);
-
-    // Generate dynamic styles based on design system state
+    // Generate dynamic styles based on CSS variables already on :root
     const dynamicStyles = React.useMemo(() => {
       const styles: CSSCustomProperties = { ...style };
 
       // Apply border radius from design system
-      if (previewCSS["--border-radius"]) {
-        styles["--dialog-radius"] = previewCSS["--border-radius"];
-      }
+      styles["--dialog-radius" as any] = "var(--border-radius)";
 
-      // Apply spacing from design system
+      // Apply spacing from design system using CSS variables
       if (dsSpacing !== "auto") {
         const spacingMap = {
-          compact: spacing.tokens.sm,
-          comfortable: spacing.tokens.md,
-          spacious: spacing.tokens.lg,
+          compact: "var(--spacing-sm)",
+          comfortable: "var(--spacing-md)",
+          spacious: "var(--spacing-lg)",
         };
-        styles["--dialog-padding"] = spacingMap[dsSpacing] || spacing.tokens.md;
+        styles["--dialog-padding" as any] = spacingMap[dsSpacing];
       }
 
       return styles;
-    }, [previewCSS, dsSpacing, spacing, style]);
+    }, [dsSpacing, style]);
 
     // Enhanced className with design system integration
     const enhancedClassName = cn(
@@ -120,7 +103,6 @@ const DialogContent = React.forwardRef<
       dsSpacing === "spacious" && "gap-6 p-8",
       // Design system classes
       showDesignTokens && "ds-debug",
-      components.borderRadius && `rounded-[${components.borderRadius}px]`,
       className
     );
 
@@ -142,12 +124,10 @@ const DialogHeader = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<typeof BaseDialogHeader>
 >(({ className, ...props }, ref) => {
-  const spacing = useAtomValue(spacingAtom);
-
   return (
     <BaseDialogHeader
       ref={ref}
-      className={cn(`gap-[${spacing.tokens.sm}]`, className)}
+      className={className}
       {...props}
     />
   );
@@ -158,12 +138,10 @@ const DialogFooter = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<typeof BaseDialogFooter>
 >(({ className, ...props }, ref) => {
-  const spacing = useAtomValue(spacingAtom);
-
   return (
     <BaseDialogFooter
       ref={ref}
-      className={cn(`gap-[${spacing.tokens.sm}]`, className)}
+      className={className}
       {...props}
     />
   );
@@ -173,19 +151,13 @@ DialogFooter.displayName = "DialogFooter";
 const DialogTitle = React.forwardRef<
   React.ElementRef<typeof BaseDialogTitle>,
   React.ComponentProps<typeof BaseDialogTitle>
->(({ className, ...props }, ref) => {
-  const previewCSS = useAtomValue(previewCSSAtom);
-
+>(({ className, style, ...props }, ref) => {
   const dynamicStyles = React.useMemo(() => {
-    const styles: React.CSSProperties = {};
-    if (previewCSS["--text-h2"]) {
-      styles.fontSize = previewCSS["--text-h2"];
-    }
-    if (previewCSS["--line-height-h2"]) {
-      styles.lineHeight = previewCSS["--line-height-h2"];
-    }
+    const styles: CSSCustomProperties = { ...style };
+    styles.fontSize = "var(--text-h2)";
+    styles.lineHeight = "var(--line-height-h2)";
     return styles;
-  }, [previewCSS]);
+  }, [style]);
 
   return (
     <BaseDialogTitle
@@ -201,19 +173,13 @@ DialogTitle.displayName = "DialogTitle";
 const DialogDescription = React.forwardRef<
   React.ElementRef<typeof BaseDialogDescription>,
   React.ComponentProps<typeof BaseDialogDescription>
->(({ className, ...props }, ref) => {
-  const previewCSS = useAtomValue(previewCSSAtom);
-
+>(({ className, style, ...props }, ref) => {
   const dynamicStyles = React.useMemo(() => {
-    const styles: React.CSSProperties = {};
-    if (previewCSS["--text-body"]) {
-      styles.fontSize = previewCSS["--text-body"];
-    }
-    if (previewCSS["--line-height-body"]) {
-      styles.lineHeight = previewCSS["--line-height-body"];
-    }
+    const styles: CSSCustomProperties = { ...style };
+    styles.fontSize = "var(--text-body)";
+    styles.lineHeight = "var(--line-height-body)";
     return styles;
-  }, [previewCSS]);
+  }, [style]);
 
   return (
     <BaseDialogDescription

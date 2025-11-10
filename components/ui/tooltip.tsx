@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useAtomValue } from "jotai";
 
 import {
   BaseTooltip,
@@ -9,15 +8,11 @@ import {
   BaseTooltipContent,
   BaseTooltipProvider,
 } from "./base-tooltip";
-import {
-  previewCSSAtom,
-  componentsAtom,
-  colorsAtom,
-} from "@/atoms/design-system";
 import { cn } from "@/lib/utils";
 import { CSSCustomProperties } from "@/types/css";
 
 // Enhanced Tooltip components with design system integration
+// Uses CSS variables injected by PreviewPanel - no jotai dependency needed
 export interface TooltipContentProps
   extends React.ComponentProps<typeof BaseTooltipContent> {
   dsTheme?: "primary" | "secondary" | "neutral" | "auto";
@@ -50,41 +45,32 @@ const TooltipContent = React.forwardRef<
     },
     ref
   ) => {
-    const previewCSS = useAtomValue(previewCSSAtom);
-    const components = useAtomValue(componentsAtom);
-    const colors = useAtomValue(colorsAtom);
-
-    // Generate dynamic styles based on design system state
+    // Generate dynamic styles based on CSS variables already on :root
     const dynamicStyles = React.useMemo(() => {
       const styles: CSSCustomProperties = { ...style };
 
-      // Apply theme colors
+      // Apply theme colors using CSS variables
       if (dsTheme !== "auto") {
         if (dsTheme === "neutral") {
-          styles.backgroundColor = colors.background;
-          styles.color = colors.text;
-          styles.border = `1px solid ${colors.text}20`;
+          styles.backgroundColor = "var(--background-color)";
+          styles.color = "var(--text-color)";
+          styles.border = "1px solid color-mix(in srgb, var(--text-color) 20%, transparent)";
         } else {
-          const themeColorKey = `--${dsTheme}-color`;
-          if (previewCSS[themeColorKey]) {
-            styles.backgroundColor = previewCSS[themeColorKey];
-            styles.color = "#ffffff";
-          }
+          styles.backgroundColor = `var(--${dsTheme}-color)`;
+          styles.color = "#ffffff";
         }
       }
 
       // Apply border radius from design system
-      if (previewCSS["--border-radius"]) {
-        styles["--tooltip-radius"] = previewCSS["--border-radius"];
-      }
+      styles["--tooltip-radius" as any] = "var(--border-radius)";
 
       // Apply typography from design system
-      if (previewCSS["--text-caption"] && dsSize === "sm") {
-        styles.fontSize = previewCSS["--text-caption"];
+      if (dsSize === "sm") {
+        styles.fontSize = "var(--text-caption, 0.875rem)";
       }
 
       return styles;
-    }, [previewCSS, dsTheme, dsSize, colors, style]);
+    }, [dsTheme, dsSize, style]);
 
     // Enhanced className with design system integration
     const enhancedClassName = cn(
@@ -96,7 +82,6 @@ const TooltipContent = React.forwardRef<
       dsTheme !== "auto" && dsTheme !== "neutral" && "ds-themed",
       // Design system classes
       showDesignTokens && "ds-debug",
-      components.borderRadius && `rounded-[${components.borderRadius}px]`,
       className
     );
 

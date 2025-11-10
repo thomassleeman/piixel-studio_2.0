@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useAtomValue } from "jotai";
 
 import {
   BaseSelect,
@@ -15,11 +14,11 @@ import {
   BaseSelectTrigger,
   BaseSelectValue,
 } from "./base-select";
-import { previewCSSAtom, componentsAtom } from "@/atoms/design-system";
 import { cn } from "@/lib/utils";
 import { CSSCustomProperties } from "@/types/css";
 
 // Enhanced Select components with design system integration
+// Uses CSS variables injected by PreviewPanel - no jotai dependency needed
 export interface SelectTriggerProps
   extends React.ComponentProps<typeof BaseSelectTrigger> {
   dsTheme?: "primary" | "secondary" | "auto";
@@ -49,28 +48,20 @@ const SelectTrigger = React.forwardRef<
     },
     ref
   ) => {
-    const previewCSS = useAtomValue(previewCSSAtom);
-    const components = useAtomValue(componentsAtom);
-
-    // Generate dynamic styles based on design system state
+    // Generate dynamic styles based on CSS variables already on :root
     const dynamicStyles = React.useMemo(() => {
       const styles: CSSCustomProperties = { ...style };
 
-      // Apply theme colors
+      // Apply theme colors using CSS variables
       if (dsTheme !== "auto") {
-        const themeColorKey = `--${dsTheme}-color`;
-        if (previewCSS[themeColorKey]) {
-          styles["--select-accent"] = previewCSS[themeColorKey];
-        }
+        styles["--select-accent" as any] = `var(--${dsTheme}-color)`;
       }
 
       // Apply border radius from design system
-      if (previewCSS["--border-radius"]) {
-        styles["--select-radius"] = previewCSS["--border-radius"];
-      }
+      styles["--select-radius" as any] = "var(--border-radius)";
 
       return styles;
-    }, [previewCSS, dsTheme, style]);
+    }, [dsTheme, style]);
 
     // Enhanced className with design system integration
     const enhancedClassName = cn(
@@ -80,7 +71,6 @@ const SelectTrigger = React.forwardRef<
       // Theme variants
       dsTheme !== "auto" && "ds-themed",
       showDesignTokens && "ds-debug",
-      components.borderRadius && `rounded-[${components.borderRadius}px]`,
       className
     );
 
@@ -104,28 +94,20 @@ SelectTrigger.displayName = "SelectTrigger";
 const SelectContent = React.forwardRef<
   React.ElementRef<typeof BaseSelectContent>,
   React.ComponentProps<typeof BaseSelectContent>
->(({ className, ...props }, ref) => {
-  const previewCSS = useAtomValue(previewCSSAtom);
-  const components = useAtomValue(componentsAtom);
-
+>(({ className, style, ...props }, ref) => {
   const dynamicStyles = React.useMemo(() => {
-    const styles: CSSCustomProperties = {};
+    const styles: CSSCustomProperties = { ...style };
 
-    // Apply border radius from design system
-    if (previewCSS["--border-radius"]) {
-      styles["--select-content-radius"] = previewCSS["--border-radius"];
-    }
+    // Apply border radius from design system using CSS variables
+    styles["--select-content-radius" as any] = "var(--border-radius)";
 
     return styles;
-  }, [previewCSS]);
+  }, [style]);
 
   return (
     <BaseSelectContent
       ref={ref}
-      className={cn(
-        components.borderRadius && `rounded-[${components.borderRadius}px]`,
-        className
-      )}
+      className={className}
       style={dynamicStyles}
       {...props}
     />

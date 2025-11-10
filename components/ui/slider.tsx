@@ -1,14 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { useAtomValue } from "jotai";
 
 import { BaseSlider } from "./base-slider";
-import { previewCSSAtom } from "@/atoms/design-system";
 import { cn } from "@/lib/utils";
 import { CSSCustomProperties } from "@/types/css";
 
 // Enhanced Slider component with design system integration
+// Uses CSS variables injected by PreviewPanel - no jotai dependency needed
 export interface SliderProps extends React.ComponentProps<typeof BaseSlider> {
   dsTheme?: "primary" | "secondary" | "accent" | "auto";
   dsSize?: "sm" | "default" | "lg";
@@ -36,18 +35,13 @@ const Slider = React.forwardRef<
     },
     ref
   ) => {
-    const previewCSS = useAtomValue(previewCSSAtom);
-
-    // Generate dynamic styles based on design system state
+    // Generate dynamic styles based on CSS variables already on :root
     const dynamicStyles = React.useMemo(() => {
       const styles: CSSCustomProperties = { ...style };
 
-      // Apply theme colors for track and thumb
+      // Apply theme colors for track and thumb using CSS variables
       if (dsTheme !== "auto") {
-        const themeColorKey = `--${dsTheme}-color`;
-        if (previewCSS[themeColorKey]) {
-          styles["--slider-primary"] = previewCSS[themeColorKey];
-        }
+        styles["--slider-primary" as any] = `var(--${dsTheme}-color)`;
       }
 
       // Apply sizing
@@ -59,12 +53,12 @@ const Slider = React.forwardRef<
 
       const currentSize = sizeMap[dsSize];
       if (currentSize) {
-        styles["--slider-track-size"] = currentSize.track;
-        styles["--slider-thumb-size"] = currentSize.thumb;
+        styles["--slider-track-size" as any] = currentSize.track;
+        styles["--slider-thumb-size" as any] = currentSize.thumb;
       }
 
       return styles;
-    }, [previewCSS, dsTheme, dsSize, style]);
+    }, [dsTheme, dsSize, style]);
 
     // Enhanced className with design system integration
     const enhancedClassName = cn(

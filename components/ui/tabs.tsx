@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useAtomValue } from "jotai";
 
 import {
   BaseTabs,
@@ -9,15 +8,11 @@ import {
   BaseTabsTrigger,
   BaseTabsContent,
 } from "./base-tabs";
-import {
-  previewCSSAtom,
-  componentsAtom,
-  spacingAtom,
-} from "@/atoms/design-system";
 import { cn } from "@/lib/utils";
 import { CSSCustomProperties } from "@/types/css";
 
 // Enhanced Tabs components with design system integration
+// Uses CSS variables injected by PreviewPanel - no jotai dependency needed
 export interface TabsProps extends React.ComponentProps<typeof BaseTabs> {
   dsOrientation?: "horizontal" | "vertical";
   dsVariant?: "default" | "pills" | "underline";
@@ -42,8 +37,6 @@ const Tabs = React.forwardRef<React.ElementRef<typeof BaseTabs>, TabsProps>(
     },
     ref
   ) => {
-    const spacing = useAtomValue(spacingAtom);
-
     // Enhanced className with design system integration
     const enhancedClassName = cn(
       // Orientation
@@ -51,9 +44,6 @@ const Tabs = React.forwardRef<React.ElementRef<typeof BaseTabs>, TabsProps>(
       // Spacing variants
       dsSpacing === "compact" && "gap-1",
       dsSpacing === "spacious" && "gap-4",
-      dsSpacing !== "auto" &&
-        spacing.tokens[dsSpacing] &&
-        `gap-[${spacing.tokens[dsSpacing]}]`,
       // Design system classes
       showDesignTokens && "ds-debug",
       className
@@ -77,29 +67,22 @@ Tabs.displayName = "Tabs";
 const TabsList = React.forwardRef<
   React.ElementRef<typeof BaseTabsList>,
   TabsListProps
->(({ className, dsSize = "default", ...props }, ref) => {
-  const previewCSS = useAtomValue(previewCSSAtom);
-  const components = useAtomValue(componentsAtom);
-
-  // Generate dynamic styles based on design system state
+>(({ className, dsSize = "default", style, ...props }, ref) => {
+  // Generate dynamic styles based on CSS variables already on :root
   const dynamicStyles = React.useMemo(() => {
-    const styles: CSSCustomProperties = {};
+    const styles: CSSCustomProperties = { ...style };
 
     // Apply border radius from design system
-    if (previewCSS["--border-radius"]) {
-      styles["--tabs-list-radius"] = previewCSS["--border-radius"];
-    }
+    styles["--tabs-list-radius" as any] = "var(--border-radius)";
 
     return styles;
-  }, [previewCSS]);
+  }, [style]);
 
   // Enhanced className with design system integration
   const enhancedClassName = cn(
     // Size variants
     dsSize === "sm" && "h-8 p-[2px]",
     dsSize === "lg" && "h-11 p-1",
-    // Design system classes
-    components.borderRadius && `rounded-[${components.borderRadius}px]`,
     className
   );
 
@@ -118,32 +101,21 @@ TabsList.displayName = "TabsList";
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof BaseTabsTrigger>,
   React.ComponentProps<typeof BaseTabsTrigger>
->(({ className, ...props }, ref) => {
-  const previewCSS = useAtomValue(previewCSSAtom);
-
-  // Generate dynamic styles based on design system state
+>(({ className, style, ...props }, ref) => {
+  // Generate dynamic styles based on CSS variables already on :root
   const dynamicStyles = React.useMemo(() => {
-    const styles: CSSCustomProperties = {};
+    const styles: CSSCustomProperties = { ...style };
 
-    // Apply border radius from design system
-    if (previewCSS["--border-radius"]) {
-      const radius = parseInt(previewCSS["--border-radius"]) - 2; // Slightly smaller than parent
-      styles["--tabs-trigger-radius"] = `${Math.max(radius, 2)}px`;
-    }
+    // Apply border radius from design system (slightly smaller than parent)
+    styles["--tabs-trigger-radius" as any] = "calc(var(--border-radius) - 2px)";
 
     return styles;
-  }, [previewCSS]);
-
-  // Enhanced className with design system integration
-  const enhancedClassName = cn(
-    // Use dynamic styles instead of dynamic classes for border radius
-    className
-  );
+  }, [style]);
 
   return (
     <BaseTabsTrigger
       ref={ref}
-      className={enhancedClassName}
+      className={className}
       style={dynamicStyles}
       {...props}
     />

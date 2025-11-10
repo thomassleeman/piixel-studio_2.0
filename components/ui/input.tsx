@@ -1,16 +1,11 @@
 import * as React from "react";
-import { useAtomValue } from "jotai";
 
 import { BaseInput } from "./base-input";
-import {
-  previewCSSAtom,
-  componentsAtom,
-  colorsAtom,
-} from "@/atoms/design-system";
 import { cn } from "@/lib/utils";
 import { CSSCustomProperties } from "@/types/css";
 
 // Enhanced Input component with design system integration
+// Uses CSS variables injected by PreviewPanel - no jotai dependency needed
 export interface InputProps extends React.ComponentProps<"input"> {
   dsVariant?: "default" | "filled" | "underlined";
   dsSize?: "sm" | "default" | "lg";
@@ -36,18 +31,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     },
     ref
   ) => {
-    const previewCSS = useAtomValue(previewCSSAtom);
-    const components = useAtomValue(componentsAtom);
-    const colors = useAtomValue(colorsAtom);
-
-    // Generate dynamic styles based on design system state
+    // Generate dynamic styles based on CSS variables already on :root
     const dynamicStyles = React.useMemo(() => {
       const styles: CSSCustomProperties = { ...style };
 
       // Apply border radius from design system
-      if (previewCSS["--border-radius"]) {
-        styles["--input-radius"] = previewCSS["--border-radius"];
-      }
+      styles["--input-radius"] = "var(--border-radius)";
 
       // Apply state-specific colors
       if (dsState !== "default") {
@@ -63,18 +52,18 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         }
       }
 
-      // Apply variant-specific styling
+      // Apply variant-specific styling using CSS variables
       if (dsVariant === "filled") {
-        styles.backgroundColor = colors.background;
+        styles.backgroundColor = "var(--background-color)";
         styles.border = "none";
       } else if (dsVariant === "underlined") {
         styles.border = "none";
-        styles.borderBottom = `1px solid ${colors.text}20`;
+        styles.borderBottom = "1px solid color-mix(in srgb, var(--text-color) 20%, transparent)";
         styles.borderRadius = "0";
       }
 
       return styles;
-    }, [previewCSS, colors, dsState, dsVariant, style]);
+    }, [dsState, dsVariant, style]);
 
     // Enhanced className with design system integration
     const enhancedClassName = cn(
@@ -93,7 +82,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         "border-yellow-500 focus-visible:ring-yellow-500/20",
       // Design system classes
       showDesignTokens && "ds-debug",
-      components.borderRadius && `rounded-[${components.borderRadius}px]`,
       className
     );
 
