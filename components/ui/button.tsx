@@ -1,13 +1,12 @@
 import * as React from "react";
 import { type VariantProps } from "class-variance-authority";
-import { useAtomValue } from "jotai";
 
 import { BaseButton, baseButtonVariants } from "./base-button";
-import { previewCSSAtom, componentsAtom } from "@/atoms/design-system";
 import { cn } from "@/lib/utils";
 import { CSSCustomProperties } from "@/types/css";
 
 // Enhanced Button component with design system integration
+// Uses CSS variables injected by PreviewPanel - no jotai dependency needed
 export interface ButtonProps
   extends React.ComponentProps<"button">,
     VariantProps<typeof baseButtonVariants> {
@@ -32,28 +31,20 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
-    const previewCSS = useAtomValue(previewCSSAtom);
-    const components = useAtomValue(componentsAtom);
-
-    // Generate dynamic styles based on design system state
+    // Generate dynamic styles based on CSS variables already on :root
     const dynamicStyles = React.useMemo(() => {
       const styles: CSSCustomProperties = { ...style };
 
-      // Apply design system theme override
+      // Apply design system theme override by referencing CSS variables
       if (dsTheme !== "auto") {
-        const themeColorKey = `--${dsTheme}-color` as const;
-        if (previewCSS[themeColorKey]) {
-          styles["--button-bg"] = previewCSS[themeColorKey];
-        }
+        styles["--button-bg"] = `var(--${dsTheme}-color)`;
       }
 
-      // Apply component-level design tokens
-      if (previewCSS["--border-radius"]) {
-        styles["--button-radius"] = previewCSS["--border-radius"];
-      }
+      // Apply component-level design tokens from CSS variables
+      styles["--button-radius"] = "var(--border-radius)";
 
       return styles;
-    }, [previewCSS, dsTheme, style]);
+    }, [dsTheme, style]);
 
     // Map dsVariant to ShadCN variant if provided
     const effectiveVariant = dsVariant
@@ -67,8 +58,6 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       // Design system responsive classes
       dsTheme !== "auto" && "ds-themed",
       showDesignTokens && "ds-debug",
-      // Border radius from design system
-      components.borderRadius && `rounded-[${components.borderRadius}px]`,
       className
     );
 

@@ -1,5 +1,4 @@
 import * as React from "react";
-import { useAtomValue } from "jotai";
 
 import {
   BaseCard,
@@ -10,11 +9,6 @@ import {
   BaseCardDescription,
   BaseCardContent,
 } from "./base-card";
-import {
-  previewCSSAtom,
-  componentsAtom,
-  spacingAtom,
-} from "@/atoms/design-system";
 import { cn } from "@/lib/utils";
 import { CSSCustomProperties } from "@/types/css";
 
@@ -39,37 +33,27 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
     },
     ref
   ) => {
-    const previewCSS = useAtomValue(previewCSSAtom);
-    const components = useAtomValue(componentsAtom);
-    const spacing = useAtomValue(spacingAtom);
-
-    // Generate dynamic styles based on design system state
+    // Generate dynamic styles based on CSS variables already on :root
     const dynamicStyles = React.useMemo(() => {
       const styles: CSSCustomProperties = { ...style };
 
-      // Apply theme-specific background
+      // Apply theme-specific background using CSS variables
       if (dsTheme !== "auto") {
-        const themeColorKey = `--${
-          dsTheme === "neutral" ? "background" : dsTheme
-        }-color`;
-        if (previewCSS[themeColorKey]) {
-          styles["--card-bg"] = previewCSS[themeColorKey];
-        }
+        const colorVar = dsTheme === "neutral" ? "background" : dsTheme;
+        styles["--card-bg"] = `var(--${colorVar}-color)`;
       }
 
       // Apply border radius from design system
-      if (previewCSS["--border-radius"]) {
-        styles["--card-radius"] = previewCSS["--border-radius"];
-      }
+      styles["--card-radius"] = "var(--border-radius)";
 
-      // Apply spacing from design system
+      // Apply spacing from design system using CSS variables
       if (dsSpacing !== "auto") {
         const spacingMap = {
-          compact: spacing.tokens.sm,
-          comfortable: spacing.tokens.md,
-          spacious: spacing.tokens.lg,
+          compact: "var(--spacing-sm)",
+          comfortable: "var(--spacing-md)",
+          spacious: "var(--spacing-lg)",
         };
-        styles["--card-padding"] = spacingMap[dsSpacing] || spacing.tokens.md;
+        styles["--card-padding"] = spacingMap[dsSpacing];
       }
 
       // Apply elevation from design system
@@ -84,7 +68,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
       }
 
       return styles;
-    }, [previewCSS, dsTheme, dsSpacing, dsElevation, spacing, style]);
+    }, [dsTheme, dsSpacing, dsElevation, style]);
 
     // Enhanced className with design system integration
     const enhancedClassName = cn(
@@ -93,8 +77,6 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
       dsSpacing !== "auto" && `ds-spacing-${dsSpacing}`,
       dsElevation !== "auto" && `ds-elevation-${dsElevation}`,
       showDesignTokens && "ds-debug",
-      // Border radius from design system
-      components.borderRadius && `rounded-[${components.borderRadius}px]`,
       className
     );
 
@@ -115,16 +97,15 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
 Card.displayName = "Card";
 
 // Enhanced sub-components with design system integration
+// Uses CSS variables injected by PreviewPanel - no jotai dependency needed
 const CardHeader = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div">
 >(({ className, ...props }, ref) => {
-  const spacing = useAtomValue(spacingAtom);
-
   return (
     <BaseCardHeader
       ref={ref}
-      className={cn(`gap-[${spacing.tokens.sm}]`, className)}
+      className={className}
       {...props}
     />
   );
@@ -132,19 +113,13 @@ const CardHeader = React.forwardRef<
 CardHeader.displayName = "CardHeader";
 
 const CardTitle = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
-  ({ className, ...props }, ref) => {
-    const previewCSS = useAtomValue(previewCSSAtom);
-
+  ({ className, style, ...props }, ref) => {
     const dynamicStyles = React.useMemo(() => {
-      const styles: React.CSSProperties = {};
-      if (previewCSS["--text-h3"]) {
-        styles.fontSize = previewCSS["--text-h3"];
-      }
-      if (previewCSS["--line-height-h3"]) {
-        styles.lineHeight = previewCSS["--line-height-h3"];
-      }
+      const styles: React.CSSProperties = { ...style };
+      styles.fontSize = "var(--text-h3)";
+      styles.lineHeight = "var(--line-height-h3)";
       return styles;
-    }, [previewCSS]);
+    }, [style]);
 
     return (
       <BaseCardTitle
@@ -161,19 +136,13 @@ CardTitle.displayName = "CardTitle";
 const CardDescription = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div">
->(({ className, ...props }, ref) => {
-  const previewCSS = useAtomValue(previewCSSAtom);
-
+>(({ className, style, ...props }, ref) => {
   const dynamicStyles = React.useMemo(() => {
-    const styles: React.CSSProperties = {};
-    if (previewCSS["--text-body"]) {
-      styles.fontSize = previewCSS["--text-body"];
-    }
-    if (previewCSS["--line-height-body"]) {
-      styles.lineHeight = previewCSS["--line-height-body"];
-    }
+    const styles: React.CSSProperties = { ...style };
+    styles.fontSize = "var(--text-body)";
+    styles.lineHeight = "var(--line-height-body)";
     return styles;
-  }, [previewCSS]);
+  }, [style]);
 
   return (
     <BaseCardDescription
@@ -198,12 +167,10 @@ const CardContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div">
 >(({ className, ...props }, ref) => {
-  const spacing = useAtomValue(spacingAtom);
-
   return (
     <BaseCardContent
       ref={ref}
-      className={cn(`px-[${spacing.tokens.md}]`, className)}
+      className={className}
       {...props}
     />
   );
@@ -214,12 +181,10 @@ const CardFooter = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div">
 >(({ className, ...props }, ref) => {
-  const spacing = useAtomValue(spacingAtom);
-
   return (
     <BaseCardFooter
       ref={ref}
-      className={cn(`px-[${spacing.tokens.md}]`, className)}
+      className={className}
       {...props}
     />
   );
